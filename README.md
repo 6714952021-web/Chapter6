@@ -51,5 +51,79 @@ score: ค่าความมั่นใจ
 
 ---
 
-วิธีติดตั้งและการรันโปรแกรม (Setup Instructions) (เขียนสรุปคำสั่งที่ผู้ตรวจต้องใช้รันเพื่อทดสอบโปรแกรมของคุณ เช่น วิธีสร้าง venv และการติดตั้ง requirements)
+วิธีติดตั้งและการรันโปรแกรม
+## วิธีติดตั้งและการรันโปรแกรม (Setup Instructions)
+
+### สิ่งที่ต้องมี
+- Python 3.8 ขึ้นไป
+- เว็บเบราว์เซอร์ Google Chrome หรือ Microsoft Edge (เวอร์ชันล่าสุด)
+- เว็บแคม
+- อินเทอร์เน็ต (ใช้โหลด TensorFlow.js และโมเดล MediaPipe Hands จาก CDN ในครั้งแรก)
+
+### ขั้นตอนที่ 1: ดาวน์โหลดโปรเจกต์
+```bash
+git clone <URL ของ repository นี้>
+cd <ชื่อ repository>/Chapter6
+```
+
+### ขั้นตอนที่ 2: สร้าง Virtual Environment
+```bash
+python -m venv .venv
+```
+
+### ขั้นตอนที่ 3: เปิดใช้งาน Virtual Environment
+- Windows
+```bash
+.venv\Scripts\activate
+```
+- macOS / Linux
+```bash
+source .venv/bin/activate
+```
+หากสำเร็จจะเห็น `(.venv)` แสดงอยู่หน้าบรรทัดใน Terminal
+
+### ขั้นตอนที่ 4: ติดตั้ง requirements
+```bash
+pip install -r requirements.txt
+```
+> หมายเหตุ: โปรเจกต์นี้เป็นเว็บ (HTML + JavaScript) ไลบรารีทั้งหมดโหลดผ่าน CDN ในไฟล์ `index.html`
+> จึงไม่มีแพ็กเกจ Python ให้ติดตั้งเพิ่ม (คำสั่งนี้จะทำงานผ่านโดยไม่ติดตั้งอะไร)
+
+### ขั้นตอนที่ 5: รัน Local Server
+```bash
+python -m http.server 8000
+```
+หรือใช้ Node.js
+```bash
+npx http-server -p 8000
+```
+> ต้องเปิดผ่าน Local Server เพราะเบราว์เซอร์อนุญาตให้ใช้กล้องเฉพาะหน้าที่เปิดผ่าน `http://localhost` หรือ `https`
+> ถ้าดับเบิลคลิกเปิดไฟล์ `index.html` โดยตรง กล้องจะใช้งานไม่ได้
+
+### ขั้นตอนที่ 6: เปิดแอป
+1. เปิดเบราว์เซอร์ไปที่ http://localhost:8000/index.html
+2. กด **อนุญาต (Allow)** เมื่อเบราว์เซอร์ขอใช้กล้อง
+3. รอจนข้อความ "กำลังโหลดโมเดลและเปิดกล้อง..." หายไป
+4. ยกมือให้อยู่ในกรอบภาพ ระบบจะวาดโครงมือและแสดงท่ามือแบบ real-time
+5. กด **▶ เริ่มเล่น** แล้วทำท่า ✊ ค้อน / ✋ กระดาษ / ✌️ กรรไกร ค้างไว้จนนับถอยหลังจบ
+6. กด **📸 บันทึกภาพหน้าจอ** เพื่อบันทึกผลเป็นไฟล์ PNG
+
+### สรุปคำสั่งทั้งหมด
+```bash
+git clone <URL ของ repository นี้>
+cd <ชื่อ repository>/Chapter6
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m http.server 8000
+# เปิด http://localhost:8000/index.html
+```
+
+### การแก้ปัญหาเบื้องต้น
+| ปัญหา | วิธีแก้ |
+|---|---|
+| กล้องไม่เปิด | ตรวจว่าเปิดผ่าน `http://localhost` และกดอนุญาตให้ใช้กล้องแล้ว ปิดโปรแกรมอื่นที่ใช้กล้องอยู่ (เช่น Zoom, Teams) |
+| ค้างที่ "กำลังโหลดโมเดล..." | ตรวจการเชื่อมต่ออินเทอร์เน็ต แล้วกด F12 ดูข้อความ error ในแท็บ Console |
+| Port 8000 ถูกใช้งานอยู่ | เปลี่ยน port เช่น `python -m http.server 8080` แล้วเปิด http://localhost:8080/index.html |
+| ตรวจจับมือไม่ค่อยได้ | เพิ่มแสงสว่าง และยกมือให้ห่างจากกล้องประมาณ 40-80 ซม. |
 รูปภาพผลการทำงาน (Screenshots / Demo) (แนบภาพหน้าจอขณะที่โปรแกรมกำลังตรวจจับหรือทำงานสำเร็จ เพื่อให้ผู้ตรวจเห็นผลลัพธ์ได้ทันที)
