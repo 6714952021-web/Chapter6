@@ -3,14 +3,18 @@
 ## แบบฝึกที่ 1 รูปภาพผล
 
 <img width="1919" height="1030" alt="Screenshot 2026-12-18 120135" src="https://github.com/user-attachments/assets/cef495f6-a9df-498c-b861-56025a356441" />
+
 ---
+
 ## แบบฝึกที่ 2 รูปภาพผล
 
 <img width="1918" height="1030" alt="Screenshot 2026-12-18 120448" src="https://github.com/user-attachments/assets/b1b275f7-a4f1-4b49-9ac0-1aeafe5ee58f" />
+
 ---
 ## แบบฝึกที่ 3 รูปภาพผล
 
 <img width="1919" height="1030" alt="Screenshot 2026-12-18 121736" src="https://github.com/user-attachments/assets/62e9a746-28d8-4a06-9da9-241aa85e7938" />
+
 ---
 
 ## ชื่อโมเดล AI ที่ใช้ TensorFlow.js Hand Pose Detection (@tensorflow-models/hand-pose-detection): ไลบรารีหลักที่เรียก createDetector() และ estimateHands()
