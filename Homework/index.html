@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hand Gesture Rock-Paper-Scissors (TensorFlow.js)</title>
+
+    <!-- TensorFlow.js + Hand Pose Detection (MediaPipe Hands) -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/hand-pose-detection"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            margin: 0;
+            background: #f4f4f9;
+            color: #222;
+        }
+        header {
+            background: #333;
+            color: #fff;
+            text-align: center;
+            padding: 1rem;
+        }
+        header h1 { margin: 0; font-size: 1.6rem; }
+        header p { margin: .3rem 0 0; color: #ccc; font-size: .9rem; }
+        main {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            padding: 20px;
+        }
+        .stage {
+            position: relative;
+            width: 640px;
+            max-width: 100%;
+            aspect-ratio: 4 / 3;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,.2);
+        }
+        /* กลับด้านทั้งวิดีโอและ canvas ให้เหมือนส่องกระจก พิกัดจึงตรงกันโดยไม่ต้องคำนวณใหม่ */
+        .stage video, .stage canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transform: scaleX(-1);
+        }
+        #countdown {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 20px #000;
+            pointer-events: none;
+        }
+        #loading {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            background: rgba(0,0,0,.7);
+            font-size: 1.2rem;
+            text-align: center;
+            padding: 20px;
+        }
+        .panel {
+            width: 320px;
+            max-width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .card {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,.08);
+        }
+        .card h3 { margin: 0 0 10px; font-size: 1rem; color: #555; }
+        .big { font-size: 2.2rem; font-weight: bold; color: #e67e22; }
+        .row { display: flex; justify-content: space-between; margin: 4px 0; }
+        .scores { display: flex; justify-content: space-around; text-align: center; }
+        .scores div span { display: block; font-size: 2rem; font-weight: bold; }
+        #result { min-height: 3em; text-align: center; font-size: 1.1rem; }
+        .vs { font-size: 3rem; text-align: center; }
+        button {
+            background: #e67e22;
+            color: #fff;
+            border: 0;
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        button:disabled { background: #aaa; cursor: not-allowed; }
+        button.secondary { background: #555; }
+        small { color: #777; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>✊✋✌️ Hand Gesture Rock-Paper-Scissors</h1>
+        <p>TensorFlow.js + MediaPipe Hands: ตรวจจับมือ 21 จุด นับนิ้ว และเล่นเป่ายิ้งฉุบกับคอมพิวเตอร์</p>
+    </header>
+
+    <main>
+        <div class="stage">
+            <video id="video" playsinline muted></video>
+            <canvas id="canvas"></canvas>
+            <div id="countdown"></div>
+            <div id="loading">กำลังโหลดโมเดลและเปิดกล้อง...</div>
+        </div>
+
+        <div class="panel">
+            <div class="card">
+                <h3>การตรวจจับแบบ real-time</h3>
+                <div class="row"><span>จำนวนมือ</span><b id="handCount">0</b></div>
+                <div class="row"><span>จำนวนนิ้วที่ชู</span><b id="fingerCount">-</b></div>
+                <div class="row"><span>ท่ามือ</span><b id="gesture">-</b></div>
+                <div class="row"><span>FPS</span><b id="fps">-</b></div>
+            </div>
+
+            <div class="card">
+                <h3>เกมเป่ายิ้งฉุบ</h3>
+                <div class="vs"><span id="playerMove">❔</span> vs <span id="cpuMove">❔</span></div>
+                <div id="result">กด "เริ่มเล่น" แล้วทำท่ามือค้างไว้ตอนนับถอยหลังจบ</div>
+                <div class="scores">
+                    <div>คุณ<span id="scorePlayer">0</span></div>
+                    <div>เสมอ<span id="scoreDraw">0</span></div>
+                    <div>คอม<span id="scoreCpu">0</span></div>
+                </div>
+            </div>
+
+            <button id="playBtn" disabled>▶ เริ่มเล่น</button>
+            <button id="snapBtn" class="secondary" disabled>📸 บันทึกภาพหน้าจอ</button>
+            <small>✊ กำมือ = ค้อน · ✋ แบมือ = กระดาษ · ✌️ ชูสองนิ้ว = กรรไกร</small>
+        </div>
+    </main>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const $ = id => document.getElementById(id);
+
+        // เส้นเชื่อมจุด keypoint ทั้ง 21 จุดของมือ (ตามลำดับของ MediaPipe Hands)
+        const CONNECTIONS = [
+            [0, 1], [1, 2], [2, 3], [3, 4],          // นิ้วโป้ง
+            [0, 5], [5, 6], [6, 7], [7, 8],          // นิ้วชี้
+            [5, 9], [9, 10], [10, 11], [11, 12],     // นิ้วกลาง
+            [9, 13], [13, 14], [14, 15], [15, 16],   // นิ้วนาง
+            [13, 17], [0, 17], [17, 18], [18, 19], [19, 20] // นิ้วก้อย
+        ];
+        const FINGER_TIPS = [4, 8, 12, 16, 20];
+        const FINGER_PIPS = [3, 6, 10, 14, 18];
+        const MOVES = {
+            rock: { emoji: '✊', name: 'ค้อน' },
+            paper: { emoji: '✋', name: 'กระดาษ' },
+            scissors: { emoji: '✌️', name: 'กรรไกร' }
+        };
+
+        let detector = null;
+        let latestGesture = null;   // ท่าล่าสุดที่ตรวจพบ (ใช้ตอนจบนับถอยหลัง)
+        const score = { player: 0, draw: 0, cpu: 0 };
+
+        // ---------- 1. เปิดกล้อง ----------
+        async function setupCamera() {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { width: 640, height: 480, facingMode: 'user' },
+                audio: false
+            });
+            video.srcObject = stream;
+            await new Promise(resolve => (video.onloadedmetadata = resolve));
+            await video.play();
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+        }
+
+        // ---------- 2. โหลดโมเดล ----------
+        async function loadModel() {
+            const model = handPoseDetection.SupportedModels.MediaPipeHands;
+            return handPoseDetection.createDetector(model, {
+                runtime: 'mediapipe',
+                solutionPath: 'https://cdn.jsdelivr.net/npm/@mediapipe/hands',
+                modelType: 'full',
+                maxHands: 2
+            });
+        }
+
+        // ---------- 3. วิเคราะห์ท่ามือ ----------
+        const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+        // นิ้วถือว่า "ชู" เมื่อปลายนิ้วอยู่ห่างจากข้อมือมากกว่าข้อกลางนิ้ว
+        // นิ้วโป้งใช้ระยะจากโคนนิ้วก้อย (จุด 17) แทน เพราะนิ้วโป้งพับไปด้านข้าง
+        function getExtendedFingers(kp) {
+            const wrist = kp[0];
+            return FINGER_TIPS.map((tip, i) => {
+                const pip = FINGER_PIPS[i];
+                if (i === 0) return dist(kp[tip], kp[17]) > dist(kp[pip], kp[17]) * 1.1;
+                return dist(kp[tip], wrist) > dist(kp[pip], wrist) * 1.1;
+            });
+        }
+
+        function classifyGesture(ext) {
+            const [thumb, index, middle, ring, pinky] = ext;
+            const count = ext.filter(Boolean).length;
+            if (count <= 1 && !index && !middle) return thumb ? { label: '👍 Thumbs up', move: null } : { label: '✊ ค้อน', move: 'rock' };
+            if (count >= 4) return { label: '✋ กระดาษ', move: 'paper' };
+            if (index && middle && !ring && !pinky) return { label: '✌️ กรรไกร', move: 'scissors' };
+            if (index && pinky && !middle && !ring) return { label: '🤘 Rock on', move: null };
+            if (index && !middle && !ring && !pinky) return { label: '☝️ ชี้', move: null };
+            return { label: `${count} นิ้ว`, move: null };
+        }
+
+        // ---------- 4. วาดผลลัพธ์ ----------
+        function drawHand(hand, info) {
+            const kp = hand.keypoints;
+            const color = hand.handedness === 'Left' ? '#00e676' : '#29b6f6';
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = color;
+            for (const [a, b] of CONNECTIONS) {
+                ctx.beginPath();
+                ctx.moveTo(kp[a].x, kp[a].y);
+                ctx.lineTo(kp[b].x, kp[b].y);
+                ctx.stroke();
+            }
+            kp.forEach((p, i) => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, FINGER_TIPS.includes(i) ? 6 : 4, 0, 2 * Math.PI);
+                ctx.fillStyle = FINGER_TIPS.includes(i) ? '#ff5252' : '#fff';
+                ctx.fill();
+            });
+
+            // ข้อความต้องกลับด้านอีกครั้ง เพราะ canvas ถูก mirror ด้วย CSS
+            const x = Math.min(...kp.map(p => p.x));
+            const y = Math.min(...kp.map(p => p.y)) - 12;
+            ctx.save();
+            ctx.scale(-1, 1);
+            ctx.font = 'bold 18px sans-serif';
+            ctx.fillStyle = color;
+            ctx.textAlign = 'right';
+            ctx.fillText(`${info.label} (${(hand.score * 100).toFixed(0)}%)`, -x, Math.max(y, 20));
+            ctx.restore();
+        }
+
+        // ---------- 5. ลูปตรวจจับ ----------
+        let lastTime = performance.now();
+        let fps = 0;
+
+        async function detectLoop() {
+            let hands = [];
+            try {
+                hands = await detector.estimateHands(video, { flipHorizontal: false });
+            } catch (err) {
+                console.error('Detection error:', err);
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let totalFingers = 0;
+            let firstInfo = null;
+
+            hands.forEach(hand => {
+                const ext = getExtendedFingers(hand.keypoints);
+                const info = classifyGesture(ext);
+                totalFingers += ext.filter(Boolean).length;
+                if (!firstInfo) firstInfo = info;
+                drawHand(hand, info);
+            });
+
+            latestGesture = firstInfo ? firstInfo.move : null;
+            $('handCount').textContent = hands.length;
+            $('fingerCount').textContent = hands.length ? totalFingers : '-';
+            $('gesture').textContent = firstInfo ? firstInfo.label : '-';
+
+            const now = performance.now();
+            fps = 0.9 * fps + 0.1 * (1000 / (now - lastTime));
+            lastTime = now;
+            $('fps').textContent = fps.toFixed(1);
+
+            requestAnimationFrame(detectLoop);
+        }
+
+        // ---------- 6. เกมเป่ายิ้งฉุบ ----------
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        function judge(player, cpu) {
+            if (player === cpu) return 'draw';
+            const wins = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+            return wins[player] === cpu ? 'player' : 'cpu';
+        }
+
+        async function playRound() {
+            $('playBtn').disabled = true;
+            $('playerMove').textContent = '❔';
+            $('cpuMove').textContent = '❔';
+            $('result').textContent = 'เตรียมตัว...';
+
+            for (const t of ['3', '2', '1', 'ปั้ง!']) {
+                $('countdown').textContent = t;
+                await sleep(700);
+            }
+            $('countdown').textContent = '';
+
+            const player = latestGesture;
+            const keys = Object.keys(MOVES);
+            const cpu = keys[Math.floor(Math.random() * keys.length)];
+            $('cpuMove').textContent = MOVES[cpu].emoji;
+
+            if (!player) {
+                $('playerMove').textContent = '🚫';
+                $('result').textContent = 'ตรวจไม่พบท่า ค้อน / กระดาษ / กรรไกร ลองใหม่อีกครั้ง';
+            } else {
+                $('playerMove').textContent = MOVES[player].emoji;
+                const winner = judge(player, cpu);
+                score[winner]++;
+                const text = { player: '🎉 คุณชนะ!', cpu: '😢 คอมชนะ', draw: '🤝 เสมอ' }[winner];
+                $('result').textContent = `${text} (${MOVES[player].name} vs ${MOVES[cpu].name})`;
+                $('scorePlayer').textContent = score.player;
+                $('scoreDraw').textContent = score.draw;
+                $('scoreCpu').textContent = score.cpu;
+            }
+            $('playBtn').disabled = false;
+        }
+
+        // ---------- 7. บันทึกภาพหน้าจอ (วิดีโอ + โครงมือ) ----------
+        function saveSnapshot() {
+            const out = document.createElement('canvas');
+            out.width = canvas.width;
+            out.height = canvas.height;
+            const o = out.getContext('2d');
+            o.translate(out.width, 0);
+            o.scale(-1, 1);
+            o.drawImage(video, 0, 0);
+            o.drawImage(canvas, 0, 0);
+            const a = document.createElement('a');
+            a.download = `hand_gesture_${Date.now()}.png`;
+            a.href = out.toDataURL('image/png');
+            a.click();
+        }
+
+        // ---------- เริ่มทำงาน ----------
+        async function main() {
+            try {
+                await setupCamera();
+                detector = await loadModel();
+                $('loading').style.display = 'none';
+                $('playBtn').disabled = false;
+                $('snapBtn').disabled = false;
+                $('playBtn').addEventListener('click', playRound);
+                $('snapBtn').addEventListener('click', saveSnapshot);
+                detectLoop();
+            } catch (err) {
+                console.error(err);
+                $('loading').textContent = 'เกิดข้อผิดพลาด: ' + err.message +
+                    ' (ตรวจสอบว่าอนุญาตให้ใช้กล้อง และเปิดผ่าน http://localhost)';
+            }
+        }
+
+        main();
+    </script>
+</body>
+</html>

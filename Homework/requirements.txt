@@ -1,0 +1,10 @@
+# โปรเจกต์นี้เป็นเว็บ (HTML + JavaScript) ทั้งหมด
+# TensorFlow.js และโมเดล MediaPipe Hands โหลดผ่าน CDN (jsDelivr) ในไฟล์ index.html
+# จึงไม่ต้องติดตั้งไลบรารี Python เพิ่ม ใช้เพียง Python 3 สำหรับรัน local server:
+#   python -m http.server 8000
+#
+# ไลบรารี JavaScript ที่ใช้ (โหลดอัตโนมัติจาก CDN):
+#   @tensorflow/tfjs-core
+#   @tensorflow/tfjs-backend-webgl
+#   @tensorflow-models/hand-pose-detection
+#   @mediapipe/hands
