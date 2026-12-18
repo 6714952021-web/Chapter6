@@ -16,7 +16,7 @@
 <img width="1919" height="1030" alt="Screenshot 2026-12-18 121736" src="https://github.com/user-attachments/assets/62e9a746-28d8-4a06-9da9-241aa85e7938" />
 
 ---
-
+# Homework การพัฒนาโปรแกรมฝั่งลูกข่ายร่วมกับ AI Model
 ## ชื่อโมเดล AI ที่ใช้ TensorFlow.js Hand Pose Detection (@tensorflow-models/hand-pose-detection): ไลบรารีหลักที่เรียก createDetector() และ estimateHands()
 ## Runtime แบบ mediapipe: ตั้งไว้ runtime: 'mediapipe' ไลบรารีจึงไปเรียกตัวโมเดลจริงจาก MediaPipe Hands (Legacy Solution) ในแพ็กเกจ @mediapipe/hands
 ## รุ่น full: ตั้งไว้ modelType: 'full' ใช้ทั้ง 2 โมเดลข้างใน คือ Palm Detection (หาฝ่ามือ) และ Hand Landmark (หา 21 จุด) ในรุ่นที่แม่นยำกว่า
